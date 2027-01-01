@@ -18,7 +18,7 @@ namespace UniracersSidebar
         private Graphics _g = null!;
         private Telemetry _state = null!;
         private const int FooterTop = 1000;
-        private readonly Bitmap _pad, _tiles, _logo;
+        private readonly Bitmap _pad, _tiles, _punctuation, _logo;
         private readonly Font _label = new Font("Segoe UI", 24, FontStyle.Bold, GraphicsUnit.Pixel);
         private readonly Font _small = Mono(29), _medium = Mono(36), _large = Mono(48);
         private readonly StringFormat _format = new StringFormat(StringFormat.GenericTypographic)
@@ -39,6 +39,7 @@ namespace UniracersSidebar
             using var image = new Bitmap(stream);
             _pad = new Bitmap(image);
             _tiles = RomArt.Menu(readRom);
+            _punctuation = RomArt.Punctuation(readRom);
             _logo = RomArt.Logo(readRom);
         }
 
@@ -48,6 +49,7 @@ namespace UniracersSidebar
         {
             _pad.Dispose();
             _tiles.Dispose();
+            _punctuation.Dispose();
             _logo.Dispose();
             _label.Dispose();
             _small.Dispose();
@@ -127,12 +129,22 @@ namespace UniracersSidebar
         private void Title(string name, int top, int size)
         {
             const string alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const string marks = "!'+";
             name = name.ToUpperInvariant();
-            int step = Math.Min(size, 434 / name.Length);
-            int x = (480 - step * name.Length) / 2;
+            int narrow = name.Count(ch => marks.IndexOf(ch) >= 0);
+            int step = Math.Min(size, 434 * 2 / (2 * name.Length - narrow));
+            int width = (name.Length - narrow) * step + narrow * (step / 2);
+            int x = (480 - width) / 2;
             _g.InterpolationMode = InterpolationMode.NearestNeighbor;
             foreach (char ch in name)
             {
+                int mark = marks.IndexOf(ch);
+                if (mark >= 0)
+                {
+                    _g.DrawImage(_punctuation, new Rectangle(x, top, step / 2, step), 8 * mark, 0, 8, 15, GraphicsUnit.Pixel);
+                    x += step / 2;
+                    continue;
+                }
                 int tile = alphabet.IndexOf(ch);
                 if (tile >= 0)
                     _g.DrawImage(_tiles, new Rectangle(x, top, step, step), 16 * tile, 0, 16, 15, GraphicsUnit.Pixel);

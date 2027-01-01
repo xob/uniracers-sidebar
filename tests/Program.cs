@@ -103,6 +103,24 @@ internal static class Program
         Check(menu.GetPixel(0, 0).R == 239 && menu.GetPixel(24 * 16, 0).R == 239, "0 and O share tiles");
         Check(menu.GetPixel(25 * 16 + 15, 8).R == 239 && menu.GetPixel(1, 0).A == 0, "Menu layout");
 
+        // Mark opposite corners of ! and substitute blue for the heading's
+        // yellow to distinguish the menu glyph from the system font.
+        data[0x200e0 + 3 * 2 + 1] = 0x7c;
+        data[0x283f8 + 17] = 0x80;
+        data[0x283f8 + 60 * 32 + 17 + 6 * 2] = 0x01;
+        using var painter = new SidebarPainter(Read);
+        using var panel = new Bitmap(480, 1080);
+        using var graphics = Graphics.FromImage(panel);
+        var state = new Telemetry
+        {
+            ShownTrack = Array.IndexOf(Courses.Names, "Boo!"),
+            Bike = new Sample { Current = "-" }
+        };
+        painter.Draw(graphics, panel.Size, state, 0, null);
+        // Three 45-pixel letters and one 22-pixel mark, centered on the panel.
+        Check(panel.GetPixel(297, 58).B == 239 && panel.GetPixel(316, 100).B == 239,
+            "Boo! uses both halves of the narrow menu glyph");
+
         data[0x20420 + 129 * 2 + 1] = 0x7c;
         data[0x373b8 + 2] = 5;
         int row = 0x293f8 + 5 * 64 + 5 * 2;

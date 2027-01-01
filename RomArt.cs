@@ -28,6 +28,25 @@ namespace UniracersSidebar
             return strip;
         }
 
+        public static Bitmap Punctuation(Func<int, int, byte[]> read)
+        {
+            // Results headings mix 16-pixel letters with 8-pixel punctuation.
+            // The small font's lower halves start 60 tiles after the upper ones.
+            var palette = Palette(read(0x200e0, 16 * 2));
+            var tiles = read(0x283f8, (60 + 6) * 32);
+            int[] glyphs = { 0, 3, 5 }; // ! ' +
+            var strip = new Bitmap(glyphs.Length * 8, 15);
+            for (int x = 0; x < strip.Width; x++)
+            for (int y = 0; y < strip.Height; y++)
+            {
+                int tile = glyphs[x / 8] + (y / 8) * 60;
+                int ink = Pixel(tiles, tile, 4, x, y);
+                // Use the heading's yellow ramp in place of black on black.
+                if (ink >= 8 && ink <= 12) strip.SetPixel(x, y, palette[ink - 5]);
+            }
+            return strip;
+        }
+
         public static Bitmap Logo(Func<int, int, byte[]> read)
         {
             var palette = Palette(read(0x20420, 256 * 2));
